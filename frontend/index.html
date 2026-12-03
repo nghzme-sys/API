@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>បញ្ជី Todo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-grad: linear-gradient(135deg, #eef2ff 0%, #f8fafc 50%, #e0f2fe 100%);
+      --card: #ffffff;
+      --item-bg: #f8fafc;
+      --item-hover: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --border: #e2e8f0;
+      --done-bg: #f0fdf4;
+      --done-border: #bbf7d0;
+    }
+
+    body.dark {
+      --bg-grad: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #0f172a 100%);
+      --card: #1e293b;
+      --item-bg: #0f172a;
+      --item-hover: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: rgba(99, 102, 241, 0.2);
+      --border: #334155;
+      --done-bg: rgba(22, 163, 74, 0.12);
+      --done-border: rgba(34, 197, 94, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Noto Sans Khmer', Arial, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text);
+      padding: 36px 16px;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    .app-container {
+      max-width: 660px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 14px 35px rgba(15, 23, 42, 0.12);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 25px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .count-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .btn-theme {
+      background: var(--item-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select {
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--item-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      font-size: 15px;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--primary);
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.12s, background-color 0.2s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-add {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      font-size: 14px;
+    }
+
+    .btn-add:hover {
+      background: var(--primary-hover);
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 6px;
+      background: var(--item-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .filter-btn {
+      flex: 1;
+      padding: 8px 10px;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--item-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    li.completed-item {
+      background: var(--done-bg);
+      border-color: var(--done-border);
+    }
+
+    .todo-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: #16a34a;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .todo-content {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .todo-title {
+      font-size: 15px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .prio-low { background: #e0f2fe; color: #0369a1; }
+    .prio-medium { background: #fef3c7; color: #92400e; }
+    .prio-high { background: #fee2e2; color: #b91c1c; }
+
+    .due-text {
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-edit {
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 6px 11px;
+    }
+
+    .btn-delete {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 6px 11px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="header">
+      <div class="header-left">
+        <h2>បញ្ជី Todo</h2>
+        <span class="count-badge" id="todo-count">0 ការងារ</span>
+      </div>
+      <button type="button" class="btn-theme" id="theme-toggle" onclick="toggleTheme()">🌙 Dark Mode</button>
+    </div>
+
+    <form id="todo-form">
+      <input id="todo-input" type="text" placeholder="សរសេរការងារថ្មី..." required />
+      <div class="form-row">
+        <select id="priority-select">
+          <option value="low">អាទិភាព៖ ទាប</option>
+          <option value="medium" selected>អាទិភាព៖ មធ្យម</option>
+          <option value="high">អាទិភាព៖ ខ្ពស់</option>
+        </select>
+        <input id="due-date-input" type="date" />
+        <button type="submit" class="btn-add">បន្ថែម</button>
+      </div>
+    </form>
+
+    <div class="filters">
+      <button type="button" class="filter-btn active" data-filter="all" onclick="setFilter('all')">ទាំងអស់</button>
+      <button type="button" class="filter-btn" data-filter="false" onclick="setFilter('false')">មិនទាន់បញ្ចប់</button>
+      <button type="button" class="filter-btn" data-filter="true" onclick="setFilter('true')">បានបញ្ចប់</button>
+    </div>
+
+    <ul id="todo-list"></ul>
+  </div>
+
+  <script>
+    const API_URL = 'https://todo-api.onrender.com/api/todos';
+    const listEl = document.getElementById('todo-list');
+    const formEl = document.getElementById('todo-form');
+    const inputEl = document.getElementById('todo-input');
+    const priorityEl = document.getElementById('priority-select');
+    const dueDateEl = document.getElementById('due-date-input');
+    const countEl = document.getElementById('todo-count');
+    const themeBtn = document.getElementById('theme-toggle');
+    let currentFilter = 'all';
+
+    const priorityLabels = {
+      low: 'ទាប',
+      medium: 'មធ្យម',
+      high: 'ខ្ពស់',
+    };
+
+    function applySavedTheme() {
+      const isDark = localStorage.getItem('todo-theme') === 'dark';
+      document.body.classList.toggle('dark', isDark);
+      themeBtn.textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
+    }
+
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark');
+      localStorage.setItem('todo-theme', isDark ? 'dark' : 'light');
+      themeBtn.textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('km-KH');
+    }
+
+    function updateFilterButtons() {
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.filter === currentFilter);
+      });
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      updateFilterButtons();
+      loadTodos();
+    }
+
+    async function loadTodos() {
+      const url = currentFilter === 'all'
+        ? API_URL
+        : `${API_URL}?completed=${currentFilter}`;
+      const res = await fetch(url);
+      const todos = await res.json();
+
+      countEl.textContent = `${todos.length} ការងារ`;
+      listEl.innerHTML = '';
+
+      if (todos.length === 0) {
+        listEl.innerHTML = '<div class="empty-state">មិនមានការងារបង្ហាញទេ</div>';
+        return;
+      }
+
+      todos.forEach((todo) => {
+        const li = document.createElement('li');
+        if (todo.completed) li.classList.add('completed-item');
+
+        const left = document.createElement('div');
+        left.className = 'todo-left';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = todo.completed;
+        checkbox.addEventListener('change', () => toggleTodo(todo._id, checkbox.checked));
+
+        const content = document.createElement('div');
+        content.className = 'todo-content';
+
+        const span = document.createElement('span');
+        span.className = 'todo-title';
+        span.textContent = todo.title;
+        if (todo.completed) span.classList.add('done');
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+
+        const prio = todo.priority || 'medium';
+        const prioBadge = document.createElement('span');
+        prioBadge.className = `badge prio-${prio}`;
+        prioBadge.textContent = `អាទិភាព៖ ${priorityLabels[prio] || 'មធ្យម'}`;
+        meta.appendChild(prioBadge);
+
+        const formattedDue = formatDate(todo.dueDate);
+        if (formattedDue) {
+          const dueSpan = document.createElement('span');
+          dueSpan.className = 'due-text';
+          dueSpan.textContent = `📅 កំណត់៖ ${formattedDue}`;
+          meta.appendChild(dueSpan);
+        }
+
+        content.appendChild(span);
+        content.appendChild(meta);
+
+        left.appendChild(checkbox);
+        left.appendChild(content);
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn-edit';
+        editBtn.textContent = 'កែ';
+        editBtn.addEventListener('click', () => editTodo(todo._id, todo.title));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-delete';
+        delBtn.textContent = 'លុប';
+        delBtn.addEventListener('click', () => deleteTodo(todo._id));
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        li.appendChild(left);
+        li.appendChild(actions);
+        listEl.appendChild(li);
+      });
+    }
+
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = inputEl.value.trim();
+      if (!title) return;
+
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          completed: false,
+          priority: priorityEl.value,
+          dueDate: dueDateEl.value || null,
+        }),
+      });
+
+      inputEl.value = '';
+      dueDateEl.value = '';
+      priorityEl.value = 'medium';
+      loadTodos();
+    });
+
+    async function toggleTodo(id, completed) {
+      await fetch(`${API_URL}/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ completed }),
+      });
+      loadTodos();
+    }
+
+    async function editTodo(id, oldTitle) {
+      const newTitle = prompt('កែឈ្មោះការងារ៖', oldTitle);
+      if (!newTitle || !newTitle.trim()) return;
+
+      await fetch(`${API_URL}/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: newTitle.trim() }),
+      });
+      loadTodos();
+    }
+
+    async function deleteTodo(id) {
+      await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+      loadTodos();
+    }
+
+    applySavedTheme();
+    loadTodos();
+  </script>
+</body>
+</html>
