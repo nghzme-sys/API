@@ -3,6 +3,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const todoRoutes = require('./todoRoutes');
+
 const app = express();
 
 app.use(cors());
@@ -44,3 +45,4 @@ mongoose
     console.error('MongoDB error:', err);
     process.exitCode = 1;
   });
+
