@@ -1,6 +1,6 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const Todo = require('../models/Todo');
+const Todo = require('./models/Todo');
 
 const router = express.Router();
 const allowedFields = ['title', 'completed', 'priority', 'dueDate'];
@@ -53,7 +53,6 @@ router.get('/', async (req, res) => {
     if (req.query.completed !== 'true' && req.query.completed !== 'false') {
       return res.status(400).json({ message: 'Completed filter must be true or false' });
     }
-
     filter.completed = req.query.completed === 'true';
   }
 
