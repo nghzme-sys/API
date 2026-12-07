@@ -294,6 +294,20 @@
       color: var(--muted);
       padding: 28px 12px;
     }
+
+    .api-status {
+      margin: 0 0 16px;
+      color: #15803d;
+      font-size: 13px;
+    }
+
+    .api-status.error {
+      color: #b91c1c;
+    }
+
+    .api-status:empty {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -318,6 +332,7 @@
         <button type="submit" class="btn-add">បន្ថែម</button>
       </div>
     </form>
+    <p id="api-status" class="api-status" role="status" aria-live="polite"></p>
 
     <div class="filters">
       <button type="button" class="filter-btn active" data-filter="all" onclick="setFilter('all')">ទាំងអស់</button>
@@ -329,7 +344,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://todo-api.onrender.com/api/todos';
+    const API_URL = 'https://api-production-8aec3363.up.railway.app/api/todos';
     const listEl = document.getElementById('todo-list');
     const formEl = document.getElementById('todo-form');
     const inputEl = document.getElementById('todo-input');
@@ -337,6 +352,8 @@
     const dueDateEl = document.getElementById('due-date-input');
     const countEl = document.getElementById('todo-count');
     const themeBtn = document.getElementById('theme-toggle');
+    const statusEl = document.getElementById('api-status');
+    const submitBtn = formEl.querySelector('button[type="submit"]');
     let currentFilter = 'all';
 
     const priorityLabels = {
@@ -376,18 +393,62 @@
       loadTodos();
     }
 
+    function showStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.classList.toggle('error', isError);
+    }
+
+    async function apiRequest(url, options) {
+      let response;
+      try {
+        response = await fetch(url, options);
+      } catch {
+        throw new Error('មិនអាចភ្ជាប់ទៅ API បានទេ។ សូមពិនិត្យការតភ្ជាប់អ៊ីនធឺណិត ឬ API URL។');
+      }
+
+      let result = null;
+      try {
+        result = await response.json();
+      } catch {
+        // Some successful API responses may not include a JSON body.
+      }
+
+      if (!response.ok) {
+        throw new Error(result && result.message ? result.message : `សំណើបរាជ័យ (${response.status})`);
+      }
+
+      return result;
+    }
+
     async function loadTodos() {
       const url = currentFilter === 'all'
         ? API_URL
         : `${API_URL}?completed=${currentFilter}`;
-      const res = await fetch(url);
-      const todos = await res.json();
+      let todos;
+      try {
+        todos = await apiRequest(url);
+        if (!Array.isArray(todos)) {
+          throw new Error('ទិន្នន័យពី API មិនត្រឹមត្រូវទេ។');
+        }
+      } catch (error) {
+        countEl.textContent = '— ការងារ';
+        listEl.innerHTML = '';
+        const errorItem = document.createElement('li');
+        errorItem.className = 'empty-state';
+        errorItem.textContent = 'មិនអាចទាញបញ្ជីការងារបានទេ';
+        listEl.appendChild(errorItem);
+        showStatus(error.message, true);
+        return;
+      }
 
       countEl.textContent = `${todos.length} ការងារ`;
       listEl.innerHTML = '';
 
       if (todos.length === 0) {
-        listEl.innerHTML = '<div class="empty-state">មិនមានការងារបង្ហាញទេ</div>';
+        const emptyItem = document.createElement('li');
+        emptyItem.className = 'empty-state';
+        emptyItem.textContent = 'មិនមានការងារបង្ហាញទេ';
+        listEl.appendChild(emptyItem);
         return;
       }
 
@@ -463,47 +524,68 @@
       const title = inputEl.value.trim();
       if (!title) return;
 
-      await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          completed: false,
-          priority: priorityEl.value,
-          dueDate: dueDateEl.value || null,
-        }),
-      });
+      submitBtn.disabled = true;
+      showStatus('កំពុងបន្ថែមការងារ...');
+      try {
+        await apiRequest(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title,
+            completed: false,
+            priority: priorityEl.value,
+            dueDate: dueDateEl.value || null,
+          }),
+        });
 
-      inputEl.value = '';
-      dueDateEl.value = '';
-      priorityEl.value = 'medium';
-      loadTodos();
+        inputEl.value = '';
+        dueDateEl.value = '';
+        priorityEl.value = 'medium';
+        showStatus('បានបន្ថែមការងាររួចរាល់។');
+        await loadTodos();
+      } catch (error) {
+        showStatus(error.message, true);
+      } finally {
+        submitBtn.disabled = false;
+      }
     });
 
     async function toggleTodo(id, completed) {
-      await fetch(`${API_URL}/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ completed }),
-      });
-      loadTodos();
+      try {
+        await apiRequest(`${API_URL}/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ completed }),
+        });
+        await loadTodos();
+      } catch (error) {
+        showStatus(error.message, true);
+      }
     }
 
     async function editTodo(id, oldTitle) {
       const newTitle = prompt('កែឈ្មោះការងារ៖', oldTitle);
       if (!newTitle || !newTitle.trim()) return;
 
-      await fetch(`${API_URL}/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: newTitle.trim() }),
-      });
-      loadTodos();
+      try {
+        await apiRequest(`${API_URL}/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: newTitle.trim() }),
+        });
+        await loadTodos();
+      } catch (error) {
+        showStatus(error.message, true);
+      }
     }
 
     async function deleteTodo(id) {
-      await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
-      loadTodos();
+      try {
+        await apiRequest(`${API_URL}/${id}`, { method: 'DELETE' });
+        await loadTodos();
+      } catch (error) {
+        showStatus(error.message, true);
+      }
     }
 
     applySavedTheme();
